@@ -1,0 +1,212 @@
+{
+ "uid": "home-energy",
+ "title": "Home Energy",
+ "schemaVersion": 39,
+ "refresh": "10s",
+ "time": {
+  "from": "now-24h",
+  "to": "now"
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "tariff",
+    "label": "Tariff ₹/kWh",
+    "type": "textbox",
+    "query": "7",
+    "current": {
+     "text": "7",
+     "value": "7"
+    }
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "title": "Now (VA, estimated)",
+   "type": "stat",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "query": "from(bucket:\"energy\") |> range(start: -1m) |> filter(fn:(r)=> r._measurement==\"energy\" and r._field==\"apparent_w\") |> keep(columns:[\"_time\",\"_value\",\"node\",\"channel\"]) |> group(columns:[\"node\",\"channel\"]) |> last()"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "voltamp",
+     "displayName": "${__field.labels.node} ${__field.labels.channel}"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 2,
+   "title": "Cost in selected range (estimate)",
+   "type": "stat",
+   "gridPos": {
+    "x": 8,
+    "y": 0,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "query": "from(bucket:\"energy\") |> range(start: v.timeRangeStart) |> filter(fn:(r)=> r._measurement==\"energy\" and r._field==\"wh_total\") |> keep(columns:[\"_time\",\"_value\",\"node\",\"channel\"]) |> group(columns:[\"node\",\"channel\"]) |> increase() |> last() |> map(fn:(r)=>({r with _value: r._value / 1000.0 * float(v: \"${tariff}\")}))"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyINR",
+     "displayName": "${__field.labels.node} ${__field.labels.channel}"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 3,
+   "title": "Standby baseline (5th percentile, 24 h)",
+   "type": "stat",
+   "gridPos": {
+    "x": 16,
+    "y": 0,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "query": "from(bucket:\"energy\") |> range(start: -24h) |> filter(fn:(r)=> r._measurement==\"energy\" and r._field==\"apparent_w\") |> keep(columns:[\"_time\",\"_value\",\"node\",\"channel\"]) |> group(columns:[\"node\",\"channel\"]) |> quantile(q:0.05)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "voltamp",
+     "displayName": "${__field.labels.node} ${__field.labels.channel}"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 4,
+   "title": "Load over time (red line = 3000 VA limit)",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 8,
+    "w": 24,
+    "h": 8
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "query": "from(bucket:\"energy\") |> range(start: v.timeRangeStart) |> filter(fn:(r)=> r._measurement==\"energy\" and r._field==\"apparent_w\") |> keep(columns:[\"_time\",\"_value\",\"node\",\"channel\"]) |> group(columns:[\"node\",\"channel\"]) |> aggregateWindow(every:v.windowPeriod, fn:mean, createEmpty:false)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "voltamp",
+     "displayName": "${__field.labels.node} ${__field.labels.channel}",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 3000
+       }
+      ]
+     },
+     "custom": {
+      "thresholdsStyle": {
+       "mode": "line"
+      }
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 5,
+   "title": "Daily energy, last 7 days (kWh)",
+   "type": "barchart",
+   "gridPos": {
+    "x": 0,
+    "y": 16,
+    "w": 16,
+    "h": 8
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "query": "import \"timezone\"\noption location = timezone.location(name: \"Asia/Kolkata\")\nfrom(bucket:\"energy\") |> range(start: -7d) |> filter(fn:(r)=> r._measurement==\"energy\" and r._field==\"wh_total\") |> keep(columns:[\"_time\",\"_value\",\"node\",\"channel\"]) |> group(columns:[\"node\",\"channel\"]) |> difference(nonNegative:true) |> aggregateWindow(every:1d, fn:sum, createEmpty:false, timeSrc:\"_start\") |> map(fn:(r)=>({r with _value: r._value / 1000.0}))"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "kwatth",
+     "displayName": "${__field.labels.node} ${__field.labels.channel}"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 6,
+   "title": "True power (PZEM, if fitted)",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 16,
+    "y": 16,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "query": "from(bucket:\"energy\") |> range(start: v.timeRangeStart) |> filter(fn:(r)=> r._measurement==\"energy\" and r._field==\"watts\") |> keep(columns:[\"_time\",\"_value\",\"node\",\"channel\"]) |> group(columns:[\"node\",\"channel\"]) |> aggregateWindow(every:v.windowPeriod, fn:mean, createEmpty:false)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "watt",
+     "displayName": "${__field.labels.node} ${__field.labels.channel}"
+    },
+    "overrides": []
+   }
+  }
+ ]
+}
