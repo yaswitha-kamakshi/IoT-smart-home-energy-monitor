@@ -16,11 +16,11 @@ The Wokwi + Node-RED version runs entirely in your browser and on your PC. A pot
 
 | Low load | High load with alert |
 |---|---|
-| ![Dashboard at low load](docs/images/dashboard-low-load.png) | ![Dashboard at high load with alert](docs/images/dashboard-high-load-alert.png) |
+| ![Dashboard at low load](images/dashboard-low-load.png) | ![Dashboard at high load with alert](images/dashboard-high-load-alert.png) |
 
 **Node-RED flow:**
 
-![Node-RED flow](docs/images/nodered-flow.png)
+![Node-RED flow](images/nodered-flow.png)
 
 ## 🗺️ Two versions
 
@@ -124,15 +124,4 @@ Compare 24 h of kWh with a reference meter on the same circuit and record both.
 - MQTT is unencrypted. Keep it on your home network and do not forward these ports.
 - The system sends alerts but does **not** switch appliances off.
 
-## 🛠️ Fixes to the original project document
-| Document said | Problem | Now |
-|---|---|---|
-| 100 kΩ series with 0.1 µF | Cuts off near 16 Hz, losing about 70% of a 50 Hz signal | 1 kΩ with 100 nF |
-| 100 Ω from signal to ground | Loads the clamp output | Removed |
-| Telegraf topic `c+` | Invalid MQTT wildcard | Explicit topics |
-| ADS1115 at ±2.048 V | Clips a signal biased at 1.65 V | ±4.096 V |
-| Fixed mid-bias, assumed 4 kHz timing | Offset and energy errors | Bias measured, real elapsed time used |
-| Blocking connect, no reconnect | Stops after a broker restart | Reconnects, keeps counting |
-| PZEM code excerpt | Syntax error, incomplete | Full firmware |
 
-📚 Viva answers matching this build: [docs/VIVA.md](docs/VIVA.md)
