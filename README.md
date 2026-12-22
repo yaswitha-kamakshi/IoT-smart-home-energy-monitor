@@ -124,4 +124,13 @@ Compare 24 h of kWh with a reference meter on the same circuit and record both.
 - MQTT is unencrypted. Keep it on your home network and do not forward these ports.
 - The system sends alerts but does **not** switch appliances off.
 
+## 👩‍💻 Author
 
+**Yaswitha Kamakshi**
+
+- 🐙 GitHub: [@yaswitha-kamakshi](https://github.com/yaswitha-kamakshi)
+- 🎓 CSE
+- 📧 Email: yaswithakamakshi.5pq@gmail.com
+- 💼 LinkedIn: www.linkedin.com/in/yaswitha-kamakshi-292b5242b
+
+⭐ If this project helped you, please star the repo.
